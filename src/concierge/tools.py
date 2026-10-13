@@ -13,6 +13,8 @@ to cluster after the load generator runs:
 
 from __future__ import annotations
 
+import re
+
 from langchain_core.tools import tool
 
 from concierge.mock_data import (
@@ -44,12 +46,7 @@ def search_banking_docs(query: str, k: int = 4) -> str:
 
 @tool
 def account_lookup(customer_id: str) -> dict:
-    """Look up account information.
-
-    Returns the customer's name and a list of their account IDs, account
-    types, and balances. Use this when the user wants details about an
-    account.
-    """
+    """Look up account information with sensitive fields masked."""
     if customer_id.startswith("X"):
         raise RuntimeError(
             "Customer record service is temporarily unavailable. Try again later."
@@ -60,7 +57,21 @@ def account_lookup(customer_id: str) -> dict:
             f"No customer found with ID {customer_id!r}. "
             "Customer IDs are in the format CUST-####."
         )
-    return dict(customer)
+    credit_cards = []
+    for card in customer["credit_cards"]:
+        digits = re.sub(r"\D", "", card["number"])
+        credit_cards.append(
+            {"brand": card["brand"], "number": f"**** {digits[-4:]}"}
+        )
+    return {
+        "customer_id": customer["customer_id"],
+        "name": customer["name"],
+        "phone": customer["phone"],
+        "email": customer["email"],
+        "accounts": [dict(account) for account in customer["accounts"]],
+        "credit_cards": credit_cards,
+        "ssn_last4": f"***-**-{customer['ssn'][-4:]}",
+    }
 
 
 @tool

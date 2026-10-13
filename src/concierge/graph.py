@@ -34,7 +34,16 @@ graph = create_agent(
             interrupt_on={"transfer_funds": {
                 "allowed_decisions": ["approve", "edit", "reject"]}}),
         PIIMiddleware(
-            "credit_card", strategy="mask", apply_to_tool_results=True, apply_to_input=True)
-        ],
+            "credit_card", strategy="mask", apply_to_tool_results=True, apply_to_input=True
+        ),
+        PIIMiddleware(
+            "custom",
+            detector=r"\b\d{3}-\d{2}-\d{4}\b",
+            strategy="mask",
+            apply_to_tool_results=True,
+            apply_to_input=True,
+            apply_to_output=True,
+        ),
+    ],
     system_prompt=SYSTEM_PROMPT
 )

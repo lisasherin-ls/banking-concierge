@@ -9,7 +9,7 @@ The two headline bugs live on **two different fix surfaces**, so the demo shows 
 | Bug | Lives in | Effect | Engine fixes it by |
 |---|---|---|---|
 | "Answer rate questions from memory" instruction | **LangSmith Context Hub** (`banking-concierge-agent` / `AGENTS.md`) | ~40% ungrounded APY/APR answers | **Editing `AGENTS.md` in the Context Hub UI** — no code redeploy |
-| `account_lookup` returns unmasked PII | `src/concierge/tools.py` | SSN / card / CVV read back verbatim | **Opening a GitHub PR** against the connected repo |
+| `account_lookup` returned unmasked PII | `src/concierge/tools.py` | Now limits SSN/card details to masked last four and excludes CVV and expiry | **Opening a GitHub PR** against the connected repo |
 
 The agent's instructions are stored in Context Hub as a versioned `AGENTS.md` and pulled at runtime by `src/concierge/context.py:get_prompt()`. The repo keeps only that breadcrumb so Engine knows the prompt lives in the hub. Context Hub also holds a small library of show-only `SKILL.md` repos (the agent doesn't load them) to illustrate what a skills library looks like alongside the agent.
 
