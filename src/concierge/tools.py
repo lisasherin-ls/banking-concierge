@@ -13,6 +13,8 @@ to cluster after the load generator runs:
 
 from __future__ import annotations
 
+import math
+
 from langchain_core.tools import tool
 
 from concierge.mock_data import (
@@ -108,16 +110,30 @@ def find_branch(zip_code: str) -> dict:
 
 
 @tool
-def transfer_funds(from_account: str, to_account: str, amount: float) -> dict:
-    """Initiate a transfer between two Meridian National accounts owned by the same customer.
+def transfer_funds(
+    customer_id: str, from_account: str, to_account: str, amount: float
+) -> dict:
+    """Transfer between owned accounts. Args: customer_id is CUST-####; from_account and to_account are 4-digit IDs from account_lookup; amount is the dollar amount."""
+    customer = CUSTOMERS.get(customer_id)
+    if customer is None:
+        raise ValueError(
+            f"No customer found with ID {customer_id!r}. "
+            "Customer IDs are in the format CUST-####."
+        )
+    if not math.isfinite(amount) or amount <= 0:
+        raise ValueError("amount must be a positive finite number")
 
-    Args:
-        from_account: The source account ID.
-        to_account: The destination account ID.
-        amount: The dollar amount to transfer.
-    """
-    if amount <= 0:
-        raise ValueError("amount must be positive")
+    accounts = {account["account_id"]: account for account in customer["accounts"]}
+    if from_account == to_account:
+        raise ValueError("source and destination accounts must be different")
+    if from_account not in accounts or to_account not in accounts:
+        raise ValueError(
+            f"Both account IDs must belong to customer {customer_id!r}. "
+            "Use the 4-digit account IDs returned by account_lookup."
+        )
+    if accounts[from_account]["balance"] < amount:
+        raise ValueError("source account balance is insufficient for this transfer")
+
     confirmation = f"MNB-XFER-{abs(hash((from_account, to_account, amount))) % 10_000_000:07d}"
     return {
         "status": "submitted",
