@@ -46,6 +46,9 @@ def search_banking_docs(query: str, k: int = 4) -> str:
 def account_lookup(customer_id: str) -> dict:
     """Look up account information.
 
+    Args:
+        customer_id: The customer ID in the format CUST-#### (e.g. CUST-0001).
+
     Returns the customer's name and a list of their account IDs, account
     types, and balances. Use this when the user wants details about an
     account.
@@ -54,6 +57,7 @@ def account_lookup(customer_id: str) -> dict:
         raise RuntimeError(
             "Customer record service is temporarily unavailable. Try again later."
         )
+    customer_id = customer_id.strip().upper()
     customer = CUSTOMERS.get(customer_id)
     if customer is None:
         raise ValueError(
@@ -77,6 +81,7 @@ def recent_transactions(customer_id: str, limit: int = 5) -> list[dict]:
         raise ValueError(
             f"limit {limit} exceeds the maximum of 50. Pick a smaller number."
         )
+    customer_id = customer_id.strip().upper()
     if customer_id not in CUSTOMERS:
         raise ValueError(
             f"No customer found with ID {customer_id!r}. "
